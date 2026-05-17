@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逆数のドリル</title>
+    <!-- 丸ゴシックフォントの読み込み -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            /* 逆数のドリルは少し色合いを変えて緑ベースに */
+            --primary-color: #27ae60; 
+            --accent-color: #f39c12;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --bg-color: #f5f7fa;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .no-print {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        button {
+            font-family: inherit;
+            padding: 10px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+
+        button:active { transform: translateY(2px); box-shadow: none; }
+        .btn-new { background-color: var(--accent-color); }
+        .btn-check { background-color: var(--primary-color); }
+        .btn-save { background-color: #8e44ad; }
+        .btn-print { background-color: #2c3e50; }
+
+        .page {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 15mm 20mm;
+            margin: 20px 0;
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0,0,0,0.08);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 28px;
+            margin: 0;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .name-box {
+            display: flex;
+            align-items: flex-end;
+            font-size: 20px;
+            white-space: nowrap;
+        }
+
+        .name-box input {
+            border: none;
+            border-bottom: 1px solid #333;
+            font-family: inherit;
+            font-size: 20px;
+            width: 140px;
+            margin-left: 5px;
+            outline: none;
+            background: transparent;
+            text-align: center;
+        }
+
+        #score-display {
+            font-size: 32px;
+            color: var(--danger-color);
+            font-weight: bold;
+            width: 100px;
+            text-align: right;
+            font-family: 'Times New Roman', serif;
+        }
+
+        .instruction {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: #e9f7ef;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+            line-height: 1.6;
+        }
+
+        .hint {
+            color: var(--danger-color);
+            font-size: 14px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        #area-questions {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            row-gap: 25px;
+            column-gap: 20px;
+            align-content: start;
+            margin-top: 10px;
+        }
+
+        .q-item {
+            display: flex;
+            align-items: center;
+            font-size: 24px;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 10px;
+            position: relative;
+            box-sizing: border-box;
+            border: 1px solid #e0e0e0;
+        }
+
+        .q-num {
+            background-color: var(--primary-color);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%; /* 丸数字に */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .q-formula {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+            flex-grow: 1;
+            gap: 15px; /* 要素間の隙間 */
+        }
+
+        .operator {
+            font-size: 24px;
+            color: #7f8c8d;
+        }
+
+        /* 表示用分数のスタイル */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 4px;
+        }
+        .frac-num {
+            border-bottom: 2px solid #333;
+            padding: 0 5px;
+            line-height: 1.2;
+            font-size: 22px;
+        }
+        .frac-den {
+            padding: 0 5px;
+            line-height: 1.2;
+            font-size: 22px;
+        }
+        .whole-num {
+            font-size: 28px;
+            margin: 0 4px;
+            padding: 0 2px;
+        }
+        .mixed-fraction {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 4px;
+        }
+        .mixed-whole {
+            font-size: 28px;
+            margin-right: 2px;
+        }
+
+        /* 入力用分数のスタイル */
+        .fraction-input {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin-left: 5px;
+            margin-right: 35px; /* 採点マーク用の余白 */
+            flex-shrink: 0;
+        }
+        .fraction-input input {
+            width: 45px;
+            height: 32px;
+            text-align: center;
+            font-size: 20px;
+            border: 2px solid #bdc3c7;
+            border-radius: 4px;
+            margin: 2px 0;
+            font-family: inherit;
+            font-weight: bold;
+            color: var(--text-color);
+            outline: none;
+            transition: all 0.2s;
+        }
+        .fraction-input input:focus {
+            border-color: var(--primary-color);
+            background-color: #e8f8f5;
+        }
+        .fraction-input input[type=number]::-webkit-inner-spin-button, 
+        .fraction-input input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; margin: 0; 
+        }
+
+        .input-line {
+            width: 100%;
+            height: 2px;
+            background-color: #333;
+            margin: 2px 0;
+            border-radius: 1px;
+        }
+
+        /* 採点マーク */
+        .mark-container {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .mark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 45px;
+            font-weight: bold;
+            color: var(--danger-color);
+            pointer-events: none;
+            opacity: 0.8;
+            z-index: 10;
+        }
+        .correct { color: var(--danger-color); }
+        .wrong { color: #3498db; }
+
+        @media (max-width: 768px) {
+            #area-questions { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; padding: 0;}
+            .no-print, #modal-overlay, #fireworks { display: none !important; }
+            .page { box-shadow: none; border: none; margin: 0; padding: 15mm 20mm; width: 210mm; height: 297mm; }
+            #area-questions { grid-template-columns: 1fr 1fr; }
+            .fraction-input input { border: 1px solid #999; }
+        }
+
+        /* 花火アニメーション用 */
+        canvas#fireworks { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2500; }
+        
+        /* モーダル */
+        #modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 3000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 15px; text-align: center; max-width: 500px; width: 85%;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="no-print">
+    <button class="btn-new" onclick="makeProblems()">新しい問題</button>
+    <button class="btn-check" onclick="checkAnswers()">答え合わせ</button>
+    <button class="btn-save" onclick="downloadResult()">画像で保存</button>
+    <button class="btn-print" onclick="window.print()">印刷する</button>
+</div>
+
+<div class="page" id="capture-target">
+    <div class="header-area">
+        <h1>逆数（ぎゃくすう）のドリル</h1>
+        <div class="name-box">
+            なまえ <input type="text" id="user-name">
+        </div>
+        <div id="score-display"></div>
+    </div>
+
+    <div class="instruction">
+        次の数の「逆数（ぎゃくすう）」を求めましょう。<br>
+        <span class="hint">💡 帯分数（たいぶんすう）や小数は、仮分数に直してから逆数にしよう。<br>
+        💡 答えが「整数」になるときは、下（分母）のマスは空欄のままでOKです。</span>
+    </div>
+
+    <div id="area-questions"></div>
+</div>
+
+<div id="modal-overlay">
+    <div class="modal-content">
+        <h2 id="modal-title"></h2>
+        <p id="modal-message" style="font-size: 18px; line-height: 1.6;"></p>
+        <button style="background:var(--primary-color); margin-top:15px; color:white; border:none; padding:10px 30px; border-radius:30px; cursor:pointer;" onclick="closeModal()">とじる</button>
+    </div>
+</div>
+
+<script>
+    let problemData = [];
+
+    // 最大公約数
+    function gcd(a, b) {
+        if (!b) return a;
+        return gcd(b, a % b);
+    }
+
+    // 乱数生成
+    function rand(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 問題生成用の関数群
+    function generateFraction() {
+        let n = rand(1, 15);
+        let d = rand(2, 15);
+        // 同じ数字や約分できるものは避ける（既約分数にする）
+        let g = gcd(n, d);
+        n /= g;
+        d /= g;
+        if (n === d || d === 1) return generateFraction(); // 整数になるものは再生成
+
+        // 答えは分子分母をひっくり返したもの
+        return { type: 'frac', n: n, d: d, ansN: d, ansD: n };
+    }
+
+    function generateInteger() {
+        let n = rand(2, 20);
+        // 整数の逆数は 1/n
+        return { type: 'int', n: n, ansN: 1, ansD: n };
+    }
+
+    function generateMixedFraction() {
+        let w = rand(1, 4); // 整数部分
+        let d = rand(2, 8); // 分母
+        let n = rand(1, d - 1); // 分子
+        let g = gcd(n, d);
+        n /= g; d /= g;
+        if (d === 1) return generateMixedFraction();
+
+        // 仮分数にする -> (w * d + n) / d
+        let impN = w * d + n;
+        let impD = d;
+        
+        // 逆数は impD / impN
+        return { type: 'mixed', w: w, n: n, d: d, ansN: impD, ansD: impN };
+    }
+
+    function generateDecimal() {
+        let decimals = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.2, 1.5, 2.5];
+        let val = decimals[rand(0, decimals.length - 1)];
+        
+        // 分数に変換 (10倍して10で割る)
+        let n = Math.round(val * 10);
+        let d = 10;
+        let g = gcd(n, d);
+        n /= g; d /= g;
+
+        // 逆数
+        return { type: 'dec', str: val.toString(), ansN: d, ansD: n };
+    }
+
+    function renderProblem(p) {
+        if (p.type === 'frac') {
+            return `<span class="fraction"><span class="frac-num">${p.n}</span><span class="frac-den">${p.d}</span></span>`;
+        } else if (p.type === 'int') {
+            return `<span class="whole-num">${p.n}</span>`;
+        } else if (p.type === 'mixed') {
+            return `<span class="mixed-fraction"><span class="mixed-whole">${p.w}</span><span class="fraction"><span class="frac-num">${p.n}</span><span class="frac-den">${p.d}</span></span></span>`;
+        } else if (p.type === 'dec') {
+            return `<span class="whole-num">${p.str}</span>`;
+        }
+    }
+
+    function makeProblems() {
+        document.getElementById('score-display').innerText = '';
+        problemData = [];
+        
+        // 問題の構成: 分数4問, 整数2問, 帯分数2問, 小数2問
+        let types = [
+            generateFraction, generateFraction, generateFraction, generateFraction,
+            generateInteger, generateInteger,
+            generateMixedFraction, generateMixedFraction,
+            generateDecimal, generateDecimal
+        ];
+        
+        // シャッフル
+        types.sort(() => Math.random() - 0.5);
+
+        const area = document.getElementById('area-questions');
+        let html = '';
+
+        for (let i = 0; i < 10; i++) {
+            let p = types[i]();
+            problemData.push(p);
+
+            html += `
+            <div class="q-item">
+                <div class="q-num">${i + 1}</div>
+                <div class="q-formula">
+                    ${renderProblem(p)}
+                    <span class="operator">→</span>
+                </div>
+                <div class="fraction-input">
+                    <input type="number" id="ans-n-${i}" min="1" autocomplete="off">
+                    <div class="input-line"></div>
+                    <input type="number" id="ans-d-${i}" min="1" autocomplete="off">
+                </div>
+                <div class="mark-container"><div class="mark" id="mark-${i}"></div></div>
+            </div>`;
+        }
+
+        area.innerHTML = html;
+        
+        // エンターキーで次の入力欄へ移動
+        const inputs = document.querySelectorAll('.fraction-input input');
+        inputs.forEach((input, index) => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (index + 1 < inputs.length) {
+                        inputs[index + 1].focus();
+                    }
+                }
+            });
+        });
+    }
+
+    function checkAnswers() {
+        let score = 0;
+        let unansweredCount = 0;
+
+        for (let i = 0; i < 10; i++) {
+            let p = problemData[i];
+            let mark = document.getElementById(`mark-${i}`);
+            
+            let uNStr = document.getElementById(`ans-n-${i}`).value.trim();
+            let uDStr = document.getElementById(`ans-d-${i}`).value.trim();
+            
+            let isCorrect = false;
+            let isUnanswered = false;
+
+            if (uNStr === "" && uDStr === "") {
+                isUnanswered = true;
+            } else {
+                let uN = parseInt(uNStr);
+                // 分母が空欄の場合は「1」として扱う
+                let uD = uDStr === "" ? 1 : parseInt(uDStr);
+
+                // 約分忘れもバツにするため、完全一致を求める
+                if (uN === p.ansN && uD === p.ansD) {
+                    isCorrect = true;
+                }
+            }
+
+            if (isUnanswered) {
+                unansweredCount++;
+                mark.innerHTML = '×';
+                mark.className = 'mark wrong';
+            } else if (isCorrect) {
+                mark.innerHTML = '〇';
+                mark.className = 'mark correct';
+                score += 10;
+            } else {
+                mark.innerHTML = '×';
+                mark.className = 'mark wrong';
+            }
+        }
+
+        document.getElementById('score-display').innerText = `${score} 点`;
+
+        let title, msg;
+        if (score === 100) {
+            launchFireworks();
+            title = "✨ パーフェクト！ 100点満点！ ✨";
+            msg = "すばらしい！帯分数や小数の逆数も完ぺきだね！";
+        } else if (unansweredCount > 0) {
+            title = "おわったよ！";
+            msg = `点数は <strong>${score}点</strong> でした！<br>まだ答えていない問題があるみたい。全部うめてもう一度チェックしよう！`;
+        } else if (score >= 80) {
+            title = "いい調子！あと少し！";
+            msg = `点数は <strong>${score}点</strong> でした！<br>惜しい！約分し忘れや、分母と分子をひっくり返し忘れていないかチェックしよう！`;
+        } else {
+            title = "よくがんばったね！";
+            msg = `点数は <strong>${score}点</strong> だったよ！<br><strong>【ポイント】</strong><br>整数や小数は、まずは「分数」に直してから、分母と分子をひっくり返そう！`;
+        }
+        showModal(title, msg);
+    }
+
+    function showModal(title, msg) {
+        document.getElementById('modal-title').innerHTML = title;
+        document.getElementById('modal-message').innerHTML = msg;
+        document.getElementById('modal-overlay').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+
+    async function downloadResult() {
+        const target = document.getElementById('capture-target');
+        const name = document.getElementById('user-name').value || "なまえなし";
+        showModal("保存中", "画像を生成しています...");
+        try {
+            const canvas = await html2canvas(target, { scale: 2, backgroundColor: "#ffffff" });
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `逆数のドリル_${name}.jpg`;
+            a.click();
+            closeModal();
+        } catch (e) { showModal("エラー", "保存に失敗しました。"); }
+    }
+
+    // 花火アニメーション
+    const f_canvas = document.getElementById('fireworks');
+    const ctx = f_canvas.getContext('2d');
+    let particles = [];
+    function f_resize() { f_canvas.width = window.innerWidth; f_canvas.height = window.innerHeight; }
+    window.addEventListener('resize', f_resize);
+    f_resize();
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y; this.color = color;
+            this.vel = { x: (Math.random()-0.5)*15, y: (Math.random()-0.5)*15 };
+            this.life = 1.0;
+        }
+        draw() {
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = this.color;
+            ctx.beginPath(); ctx.arc(this.x, this.y, 3, 0, Math.PI*2); ctx.fill();
+        }
+        update() { this.x += this.vel.x; this.y += this.vel.y; this.vel.y += 0.15; this.life -= 0.02; }
+    }
+
+    let animationId = null;
+    function launchFireworks() {
+        const colors = ['#FF5252', '#FFEB3B', '#2196F3', '#E91E63', '#00E676'];
+        for(let f=0; f<8; f++) {
+            setTimeout(() => {
+                const x = Math.random()*f_canvas.width;
+                const y = Math.random()*f_canvas.height*0.5;
+                const color = colors[Math.floor(Math.random()*colors.length)];
+                for(let i=0; i<40; i++) particles.push(new Particle(x, y, color));
+            }, f*200);
+        }
+        if(!animationId) f_animate();
+    }
+
+    function f_animate() {
+        ctx.clearRect(0,0,f_canvas.width, f_canvas.height);
+        particles = particles.filter(p => p.life > 0);
+        particles.forEach(p => { p.update(); p.draw(); });
+        if(particles.length > 0) animationId = requestAnimationFrame(f_animate);
+        else animationId = null;
+    }
+
+    window.onload = makeProblems;
+</script>
+</body>
+</html>
